@@ -1,0 +1,5 @@
+graphshelf
+Copyright (c) 2026 JADEV GROUP SARL
+
+The code graph engine is CodeGraph (https://github.com/colbymchenry/codegraph),
+Copyright (c) 2026 Colby Mchenry, MIT License, used as an npm dependency.

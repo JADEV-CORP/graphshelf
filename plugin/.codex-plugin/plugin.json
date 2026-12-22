@@ -1,0 +1,32 @@
+{
+  "name": "graphshelf",
+  "version": "0.1.0",
+  "description": "Ask about any Git repository you can access: source, call paths and dependents, with nothing to host.",
+  "author": {
+    "name": "JADEV GROUP SARL",
+    "url": "https://www.jadev-corp.com"
+  },
+  "homepage": "https://github.com/JADEV-CORP/graphshelf#readme",
+  "repository": "https://github.com/JADEV-CORP/graphshelf",
+  "license": "MIT",
+  "keywords": [
+    "code-graph",
+    "code-intelligence",
+    "mcp"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.codex-plugin/.mcp.json",
+  "interface": {
+    "displayName": "Graphshelf",
+    "shortDescription": "Ask about any repository",
+    "developerName": "JADEV GROUP SARL",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read"
+    ],
+    "websiteURL": "https://github.com/JADEV-CORP/graphshelf",
+    "defaultPrompt": [
+      "How does expressjs/express dispatch a request to a handler?"
+    ]
+  }
+}

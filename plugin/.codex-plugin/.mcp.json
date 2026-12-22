@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "graphshelf": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "graphshelf@0.1.0",
+        "serve"
+      ]
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "graphshelf": { "type": "stdio", "command": "npx", "args": ["-y", "graphshelf@0.1.0", "serve"] }
+  }
+}

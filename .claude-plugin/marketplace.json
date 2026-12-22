@@ -1,0 +1,15 @@
+{
+  "name": "graphshelf",
+  "owner": { "name": "JADEV GROUP SARL" },
+  "metadata": { "description": "Ask your coding agent about any Git repository you can access." },
+  "plugins": [
+    {
+      "name": "graphshelf",
+      "source": "./plugin",
+      "description": "Source, call paths and dependents from any repository you can access, with nothing to host.",
+      "category": "development",
+      "homepage": "https://github.com/JADEV-CORP/graphshelf#readme",
+      "license": "MIT"
+    }
+  ]
+}
