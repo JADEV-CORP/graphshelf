@@ -1,7 +1,7 @@
 {
   "name": "graphshelf",
   "version": "0.1.0",
-  "description": "Ask your coding agent about any Git repository you can access, without cloning it or running a server. A shared-code-graph experience with nothing to host.",
+  "description": "MCP server and CLI that lets coding agents (Claude Code, Codex, GitHub Copilot, Cursor) read any Git repository you can access, at any version. Local code graph, no server to host.",
   "type": "module",
   "bin": {
     "graphshelf": "dist/cli.js"
@@ -20,13 +20,18 @@
   },
   "keywords": [
     "mcp",
+    "mcp-server",
     "model-context-protocol",
     "code-graph",
+    "code-search",
     "coding-agents",
+    "ai-agents",
     "claude-code",
     "codex",
+    "github-copilot",
     "cursor",
-    "code-search"
+    "dependencies",
+    "cli"
   ],
   "author": "JADEV GROUP SARL (https://www.jadev-corp.com)",
   "license": "MIT",

@@ -1,46 +1,110 @@
 # graphshelf
 
-Ask your coding agent about any Git repository you can access. No clone to manage, no server, no cloud account.
+[![npm](https://img.shields.io/npm/v/graphshelf)](https://www.npmjs.com/package/graphshelf) [![CI](https://github.com/JADEV-CORP/graphshelf/actions/workflows/ci.yml/badge.svg)](https://github.com/JADEV-CORP/graphshelf/actions/workflows/ci.yml) [![license](https://img.shields.io/npm/l/graphshelf)](https://github.com/JADEV-CORP/graphshelf/blob/main/LICENSE) [![Node.js](https://img.shields.io/node/v/graphshelf)](https://nodejs.org)
 
-> How does `hashicorp/consul` apply a KV write once raft commits it?
+**Let your coding agent read any Git repository you can access, at any version.**
 
-The agent gets the real source with line numbers, the call paths, and what depends on them. It works for a dependency, another team's service, or a private repository, because it fetches with your own Git sign-in.
+graphshelf is an MCP server and a command line tool. Your agent asks about a dependency, another team's service or a private repository. graphshelf fetches it with your own Git sign-in, builds a code graph on your machine, and returns the real source with line numbers, the call paths and what depends on them. There is no server to host and no account to create.
+
+Works with Claude Code, Codex, GitHub Copilot, Cursor and any other MCP client, on macOS, Windows and Linux.
+
+![Your agent asks graphshelf, which fetches one commit from the Git host, indexes it on your machine and answers from the shelf](https://raw.githubusercontent.com/JADEV-CORP/graphshelf/main/docs/how-it-works.svg)
+
+## Try it in one minute
+
+```bash
+npx -y graphshelf ask expressjs/express "createETagGenerator compileETag" --ref v5.3.0
+```
+
+The answer starts with what depends on the code, then quotes the source:
+
+```text
+expressjs/express at cf6722bf89a8 (v5.3.0)
+
+Blast radius
+- compileETag (lib/utils.js:130): 2 callers in lib/application.js; tests: test/utils.js
+- createETagGenerator (lib/utils.js:249): 1 caller in lib/utils.js
+...
+```
+
+You need Node.js 22.18 or later and Git. The first run downloads the index engine, about 300 MB on disk.
 
 ## Install
 
-**Claude Code**
+### Claude Code
 
 ```bash
 claude plugin marketplace add JADEV-CORP/graphshelf
 claude plugin install graphshelf@graphshelf
 ```
 
-**Codex**
+### Codex
 
 ```bash
 codex plugin marketplace add JADEV-CORP/graphshelf
 codex plugin add graphshelf@graphshelf
 ```
 
-**Any other MCP client** (Cursor, VS Code, Gemini CLI, Windsurf and others)
+### GitHub Copilot
 
-```json
-{ "mcpServers": { "graphshelf": { "command": "npx", "args": ["-y", "graphshelf", "serve"] } } }
-```
-
-**Terminal**
+In the Copilot CLI:
 
 ```bash
-npx -y graphshelf ask expressjs/express "createApplication"
+copilot plugin marketplace add JADEV-CORP/graphshelf
+copilot plugin install graphshelf@graphshelf
 ```
 
-Works on macOS, Windows and Linux. You need Node.js 22.18 or later and Git (on Windows, [Git for Windows](https://git-scm.com/download/win)). If a client on Windows cannot start `npx`, use `"command": "cmd"` with `"args": ["/c", "npx", "-y", "graphshelf", "serve"]`.
+In VS Code:
 
-For private GitHub repositories, sign in once with `gh auth login`, or use any Git credential helper.
+```bash
+code --add-mcp '{"name":"graphshelf","command":"npx","args":["-y","graphshelf","serve"]}'
+```
+
+### Cursor, Gemini CLI, Windsurf and other MCP clients
+
+```json
+{
+  "mcpServers": {
+    "graphshelf": { "command": "npx", "args": ["-y", "graphshelf", "serve"] }
+  }
+}
+```
+
+If a client on Windows cannot start `npx`, use `"command": "cmd"` with `"args": ["/c", "npx", "-y", "graphshelf", "serve"]`.
+
+### Tell your agent to use it
+
+In our first try Claude Code picked graphshelf by itself, while Codex and Copilot went to the shell. All three use it when you name it. To avoid naming it each time, add this line to `AGENTS.md`, `CLAUDE.md` or `.github/copilot-instructions.md`:
+
+```text
+For code in a repository that is not open here, use the graphshelf tools before git clone, gh or web search.
+```
+
+### Private repositories
+
+graphshelf uses the Git access you already have. On GitHub, `gh auth login` once is enough. Any Git credential helper works too.
+
+## What to ask
+
+- "Our build broke after the axum upgrade. In `tokio-rs/axum` at `axum-v0.8.9`, how is the `Allow` header of a 405 built?"
+- "Which functions in `acme/billing-service` call `writeLedgerEntry`?"
+- "This stack trace ends in `gin-gonic/gin`. Read `handleHTTPRequest` at the version in our `go.mod`."
+
+**Name the symbols.** The graph is searched by name, not by meaning. In a large repository "how does replication work" finds little, while `applyKVSOperation KVSSet` lands on the right files. When you do not know the names, `find_symbol` finds them. The bundled skill teaches this to your agent.
+
+## Tools
+
+| Tool | Input | Returns |
+|---|---|---|
+| `ask_repo` | `repo`, `question`, optional `ref` (branch, tag or commit) and `maxFiles` | Source with line numbers, call paths and dependents for the symbols you name |
+| `find_symbol` | `name`, optional `repo` and `ref` | Matching functions, classes and types, in one repository or in every one on the shelf |
+| `list_shelf` | nothing | The repositories that answer at once |
+
+All three only read. In a terminal, the same features are `graphshelf ask`, `find`, `list`, plus `add` to index ahead of time and `remove`.
 
 ## How it works
 
-1. The first question about a repository fetches one commit, without history, and builds a code graph of it on your machine.
+1. The first question about a repository fetches one commit, without history, and builds its code graph on your machine.
 2. The graph stays on a shelf in `~/.cache/graphshelf`. Later questions take about a second or less.
 3. After 10 minutes, the next question checks for new commits and updates only what changed.
 4. When the shelf passes 5 GB, the repositories unused for longest are dropped.
@@ -52,32 +116,45 @@ For private GitHub repositories, sign in once with `gh auth login`, or use any G
 
 Measured once on an Apple silicon laptop. Fetch time depends on your connection.
 
-## What it saves
+## Does it help? What we measured
 
-Time, not tokens. We gave the same agent two questions, three runs each, with graphshelf and with only `gh`, `git clone` and `grep`. The answers held the same key facts both ways.
+Once a repository is on the shelf, Claude Code answered about three times faster. The first question on a large repository was slower than without graphshelf. Each answer cost about 20% more, and accuracy was about the same.
 
-| Question | With graphshelf | Without |
-|---|---:|---:|
-| Trace a KV write through hashicorp/consul | 24 s, $0.29 | 74 s, $0.18 |
-| Router creation in Express 4.21.0 | 7 s, $0.08 | 35 s, $0.06 |
+We asked eight questions about five repositories at pinned versions, three runs each. The questions never mention graphshelf. Median time per question, Claude Code with Claude Sonnet 5.6:
 
-Averages, Claude Sonnet 5.6, December 2026. Both repositories were already on the shelf. The first question also pays for the fetch, which on a repository the size of Consul uses up most of the gain. The agent without graphshelf had a few shell commands refused by its permissions, which cost it some time. Two questions are a check, not a benchmark.
+| Repository, question | On the shelf | First question | Without graphshelf |
+|---|---:|---:|---:|
+| express, why a 304 | 20 s | 23 s | 51 s |
+| gin, 405 or 404 | 18 s | 18 s | 21 s |
+| axum, the Allow header | 18 s | 21 s | 45 s |
+| fastapi, code after yield | 20 s | 62 s | 110 s |
+| consul, trace a KV write | 27 s | 224 s | 120 s |
+| consul, becoming leader | 28 s | 293 s | 148 s |
+| efcore, failed SaveChanges | 24 s | 118 s | 66 s |
+| efcore, list subclasses | 17 s | 84 s | 59 s |
+| **Median of all 24 runs** | **21 s** | **80 s** | **61 s** |
+| Mean cost per answer | $0.18 | $0.19 | $0.15 |
+| Key facts found | 94% | 99% | 98% |
 
-## Tools
+What this means in practice:
 
-| Tool | What it does |
+- **Repositories you come back to** are where it pays off. Run `graphshelf add owner/name` ahead of time for the large ones.
+- **For one quick question on a large repository**, a plain `git clone` is faster.
+- **In Codex we saw no difference**: 30 s with, 31 s without, on four of the questions, 12 runs each. In the Copilot CLI, four runs each are too few to say.
+
+The 94% includes one run where the agent stopped before writing its answer. Without graphshelf, Claude Code refused one or two commands per run and had to rephrase them, as it does with its default permissions. The questions are ours, and so is the scoring: a fact counts when the answer names the function that holds it. Questions, answers and scripts are in [bench/](https://github.com/JADEV-CORP/graphshelf/tree/main/bench). Measured on 23 December 2026 on an Apple silicon laptop, with the freshness fix that ships in 0.1.1.
+
+## When to use something else
+
+| You want to | Use |
 |---|---|
-| `ask_repo` | Source, call paths and dependents for the symbols you name. `ref` picks a branch, tag or commit |
-| `find_symbol` | Finds symbols by name in one repository, or in every one on the shelf |
-| `list_shelf` | Shows what is on the shelf |
+| Ask about a repository that is not open, now, with nothing to host | graphshelf |
+| Work on the repository you have open | Your agent's own search, or [CodeGraph](https://github.com/colbymchenry/codegraph) |
+| Serve one shared graph to a whole company, with compiler-exact references | [SpannerCG](https://github.com/cloudspannerecosystem/spannercg) |
 
-The same is available in a terminal: `graphshelf ask`, `add`, `find`, `list` and `remove`.
+### graphshelf and SpannerCG
 
-**Name the symbols.** The graph is searched by name, not by meaning. In a large repository "how does replication work" finds little, while `applyKVSOperation KVSSet` lands on the right files. The bundled skill teaches agents to call `find_symbol` first.
-
-## Compared with SpannerCG
-
-[SpannerCG](https://github.com/cloudspannerecosystem/spannercg), by Google, serves a team's code graphs from a Cloud Spanner instance. Both projects build on [CodeGraph](https://github.com/colbymchenry/codegraph).
+SpannerCG, by Google, serves a team's code graphs from a Cloud Spanner instance. Both projects build on CodeGraph.
 
 | | graphshelf | SpannerCG |
 |---|---|---|
@@ -86,10 +163,6 @@ The same is available in a terminal: `graphshelf ask`, `add`, `find`, `list` and
 | Who can read a repository | Whoever can read it in Git | Whoever has the reader role on the instance |
 | First question | Waits for the fetch and index | Answered at once if the repository was indexed |
 | References | Resolved from the syntax tree | Compiler-exact if CI supplies SCIP files |
-
-Choose SpannerCG when repositories are too large to index on a laptop, or when you need compiler-exact references. Choose graphshelf when you want an answer now.
-
-To work on the repository you have open, use CodeGraph itself. graphshelf is for all the others.
 
 ## Security
 
@@ -109,16 +182,29 @@ The shelf holds readable copies of the repositories you asked about, private one
 | Variable | Default | |
 |---|---|---|
 | `GRAPHSHELF_MAX_GB` | `5` | Disk budget |
-| `GRAPHSHELF_HOSTS` | | Extra Git hosts, comma separated |
+| `GRAPHSHELF_HOSTS` | none | Extra Git hosts, comma separated |
 | `GRAPHSHELF_HOME` | `~/.cache/graphshelf` | Where the shelf lives |
+
+## Questions
+
+**Does my code leave my machine?** graphshelf sends nothing anywhere. The source it quotes goes to the model behind your agent, as with any file the agent reads.
+
+**Do I need to clone the repository first?** No. graphshelf fetches the one commit it needs and keeps it on the shelf.
+
+**Can I ask about an older version?** Yes. Pass a tag, branch or commit as `ref`. Each version gets its own place on the shelf.
+
+**Which languages does it read?** Those [CodeGraph](https://github.com/colbymchenry/codegraph) reads. We have used it on JavaScript, TypeScript, Python, Go, Rust and C#.
 
 ## Limits
 
-- The first install downloads CodeGraph's engine, which takes about 300 MB on disk.
 - The first question on a very large repository can take minutes. The agent is told to ask again meanwhile.
 - On Windows, a repository that contains file names Windows does not allow, such as `aux.c`, cannot be fetched.
 - One commit is kept per repository and ref, without history: no blame and no log.
 
+## Contributing
+
+Bug reports and pull requests are welcome. [AGENTS.md](https://github.com/JADEV-CORP/graphshelf/blob/main/AGENTS.md) explains the code to people and to coding agents.
+
 ## License
 
-MIT. The code graph engine is CodeGraph by Colby Mchenry, also MIT. This project is not affiliated with Google or CodeGraph.
+MIT, by [JADEV](https://www.jadev-corp.com). The code graph engine is CodeGraph by Colby Mchenry, also MIT. This project is not affiliated with Google or CodeGraph.
