@@ -118,7 +118,17 @@ Measured once on an Apple silicon laptop. Fetch time depends on your connection.
 
 ## Does it help? What we measured
 
-Once a repository is on the shelf, Claude Code answered about three times faster. The first question on a large repository was slower than without graphshelf. Each answer cost about 20% more, and accuracy was about the same.
+**Keeping the code on disk helps. The code graph did not.** In our benchmark, Claude Code was as fast and as accurate with a plain copy of the repository and grep, and each answer cost about 25% less:
+
+| 24 runs each | graphshelf, already indexed | Plain copy on disk, grep |
+|---|---:|---:|
+| Median time | 19 s | 20 s |
+| Mean cost per answer | $0.18 | $0.13 |
+| Key facts found | 99% | 98% |
+
+If you only need the source of a dependency on disk, use a shallow `git clone` or [opensrc](https://github.com/vercel-labs/opensrc).
+
+Our first comparison, below, made the agent without graphshelf download the repository in every run. That is where the time difference comes from.
 
 We asked eight questions about five repositories at pinned versions, three runs each. The questions never mention graphshelf. Median time per question, Claude Code with Claude Sonnet 5.6:
 
@@ -138,7 +148,7 @@ We asked eight questions about five repositories at pinned versions, three runs 
 
 What this means in practice:
 
-- **Repositories you come back to** are where it pays off. Run `graphshelf add owner/name` ahead of time for the large ones.
+- **The time saved is the download**, on repositories you come back to. A copy you keep yourself saves the same. To index ahead of time, run `graphshelf add owner/name` ahead of time for the large ones.
 - **For one quick question on a large repository**, a plain `git clone` is faster.
 - **In Codex we saw no difference**: 30 s with, 31 s without, on four of the questions, 12 runs each. In the Copilot CLI, four runs each are too few to say.
 

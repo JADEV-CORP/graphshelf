@@ -27,7 +27,7 @@ const cell = (rs: Row[]) => {
 };
 const HEAD = "runs | median time | mean cost | mean input tokens | tool calls | facts named | lines right | used graphshelf | refused calls";
 const line = "|---".repeat(2 + HEAD.split("|").length) + "|";
-const arms = ["warm", "cold", "none"];
+const arms = ["warm", "disk", "cold", "none"];
 console.log(`| agent | arm | ${HEAD} |\n${line}`);
 for (const agent of new Set(rows.map((r) => r.agent))) for (const arm of arms) {
   const rs = rows.filter((r) => r.agent === agent && r.arm === arm);

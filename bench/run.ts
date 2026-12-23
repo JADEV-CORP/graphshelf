@@ -1,5 +1,6 @@
 // Asks a coding agent the same questions with and without graphshelf.
 // node bench/run.ts --out results.jsonl [--agent claude|codex|copilot] [--model m] [--runs 3] [--only id,id] [--arms warm,cold,none] [--jobs 3]
+// The disk arm is the control for the graph itself: a plain checkout already on disk ($BENCH_PLAIN/<dir>), read with grep.
 // The warm arm expects its shelf in $BENCH_SHELF, filled with `graphshelf add <repo> --ref <ref>`.
 import { spawn } from "node:child_process";
 import { appendFile, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -26,8 +27,8 @@ const STYLE = " Give file:line for each function you name. Be concise.";
 // Codex and Copilot reach for the shell unless the project says otherwise, so their graphshelf arms get the line the README recommends.
 const INSTRUCTION = "For code in a repository that is not open here, use the graphshelf tools before git clone, gh or web search.\n";
 
-type Arm = "warm" | "cold" | "none";
-type Question = { id: string; ask: string };
+type Arm = "warm" | "cold" | "none" | "disk";
+type Question = { id: string; ask: string; repo: string; ref: string; dir: string };
 
 // Both sides get the same reading tools. Only the plugin differs.
 const TOOLS = [
@@ -36,11 +37,11 @@ const TOOLS = [
 ];
 
 function command(arm: Arm, prompt: string): [string, string[]] {
-  const on = arm !== "none";
+  const on = arm === "warm" || arm === "cold";
   const model = opt.model ? ["--model", opt.model] : [];
   if (opt.agent === "claude") {
     return ["claude", ["-p", prompt, ...model, "--output-format", "stream-json", "--verbose", "--setting-sources", "project", "--max-turns", "60",
-      ...(on ? ["--plugin-dir", PLUGIN] : []), "--allowedTools", ...TOOLS, ...(on ? ["mcp__plugin_graphshelf_graphshelf__*"] : [])]];
+      ...(on ? ["--plugin-dir", PLUGIN] : []), ...(arm === "disk" ? ["--add-dir", process.env.BENCH_PLAIN!] : []), "--allowedTools", ...TOOLS, ...(on ? ["mcp__plugin_graphshelf_graphshelf__*"] : [])]];
   }
   if (opt.agent === "codex") {
     return ["codex", ["exec", "--json", "--ephemeral", "--skip-git-repo-check", ...model, "-c", 'model_reasoning_effort="medium"',
@@ -96,10 +97,12 @@ await Promise.all(Array.from({ length: Number(opt.jobs) }, async () => {
     const dir = await mkdtemp(join(tmpdir(), "bench-"));
     const shelf = arm === "warm" ? process.env.BENCH_SHELF! : join(dir, ".shelf");
     const [cmd, args] = command(arm, q.ask + STYLE);
-    if (arm !== "none" && opt.agent !== "claude") await writeFile(join(dir, "AGENTS.md"), INSTRUCTION);
+    if (arm === "disk") await writeFile(join(dir, "CLAUDE.md"), `The source of ${q.repo} at ${q.ref} is checked out at ${process.env.BENCH_PLAIN}/${q.dir}. Read it there.\n`);
+    else if (arm !== "none" && opt.agent !== "claude") await writeFile(join(dir, "AGENTS.md"), INSTRUCTION);
     const start = performance.now();
     const r = await exec(cmd, args, dir, { ...process.env, GRAPHSHELF_HOME: shelf, ENABLE_CLAUDEAI_MCP_SERVERS: "false" });
     const seconds = Math.round((performance.now() - start) / 100) / 10;
+    if (process.env.BENCH_RAW) await writeFile(join(process.env.BENCH_RAW, `${q.id}-${arm}-${run}.jsonl`), r.stdout);
     const result = read(r.stdout);
     await appendFile(out, JSON.stringify({ agent: opt.agent, model: opt.model, id: q.id, arm, run, seconds, exit: r.code, ...result, ...(result.answer ? {} : { stderr: r.stderr.slice(-400) }) }) + "\n");
     await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });

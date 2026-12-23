@@ -3,7 +3,7 @@
 Asks a coding agent the same questions with and without graphshelf, then checks which key facts the answers contain.
 
 - `questions.json`: eight questions on five repositories at pinned tags, each with the facts a complete answer names and where they are in the source. We wrote the facts from the source before running the benchmark.
-- `run.ts`: runs the agents. Three arms: `warm` (repository on the shelf), `cold` (empty shelf), `none` (no graphshelf). Every arm has the same shell, search and web tools.
+- `run.ts`: runs the agents. Four arms: `warm` (repository on the shelf), `cold` (empty shelf), `none` (no graphshelf, the agent fetches the code itself), `disk` (no graphshelf, a plain checkout already on disk in `$BENCH_PLAIN`). Every arm has the same shell, search and web tools.
 - `score.ts`: prints the tables. "Facts named" is the share of facts the answer names. "Lines right" is the share with a cited line inside the right function. It misses lines cited without a file name, so read it as a lower bound.
 - `results/`: every answer, one JSON object per line.
 
