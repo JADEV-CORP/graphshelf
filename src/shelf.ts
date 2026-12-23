@@ -4,7 +4,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { buildIndex, INDEX_DIR, updateIndex } from "./engine.ts";
-import { fetchCommit, git } from "./git.ts";
+import { fetchCommit, isCurrent, git } from "./git.ts";
 import { type RepoRef, UserError } from "./repo.ts";
 
 const GB = 1024 ** 3;
@@ -153,7 +153,8 @@ export class Shelf {
     let warning: string | undefined;
     if (now - meta.checkedAt >= this.#freshMs) {
       try {
-        const commit = await fetchCommit(src, repo.url, repo.ref);
+        const same = await isCurrent(src, repo.url, repo.ref, meta.commit).catch(() => false);
+        const commit = same ? meta.commit : await fetchCommit(src, repo.url, repo.ref);
         next = { ...next, commit, checkedAt: now };
       } catch (e) {
         warning = `Could not check for newer commits, this answer uses the saved copy. ${message(e)}`;

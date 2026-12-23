@@ -72,6 +72,21 @@ describe("shelf", { concurrency: 3 }, () => {
     assert.ok(!(await symbols(eager, "oldName")), "symbols of a deleted file are gone");
   });
 
+  test("does not download again when nothing changed", async () => {
+    const { repo, dir } = await remote("unchanged", { "a.js": JS("sameName") });
+    git(dir, "tag", "-a", "v1.2.0", "-m", "x");
+    const s = shelf({ freshMs: 0 });
+    // HEAD, a branch, an annotated tag and the tag as a lockfile spells it.
+    for (const ref of [undefined, "main", "v1.2.0", "1.2.0"]) {
+      const at: RepoRef = { ...repo, ...(ref ? { ref } : {}), dir: [...repo.dir.slice(0, 2), `unchanged@${ref}`] };
+      const first = await s.prepare(at);
+      const fetched = join(first.dir, "src", ".git", "FETCH_HEAD");
+      await rm(fetched);
+      assert.equal((await s.prepare(at)).commit, first.commit);
+      assert.ok(!existsSync(fetched), `${ref ?? "HEAD"} was fetched again`);
+    }
+  });
+
   test("repairs an update that was interrupted after the checkout", async () => {
     const { repo, dir } = await remote("crash", { "a.js": JS("first") });
     const s = shelf({ freshMs: 0 });

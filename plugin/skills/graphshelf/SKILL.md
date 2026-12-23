@@ -1,6 +1,6 @@
 ---
 name: graphshelf
-description: Answer questions about code in a Git repository that is not open in the workspace, such as a dependency, an SDK, another team's service or any GitHub repository the user names. Use for "how does X work in owner/repo", "what does this library do when", "which of our services defines Y", or when a stack trace leads into a dependency. Not for the repository already open.
+description: Read and trace code in a Git repository that is not open in the workspace, at any tag or commit. Use before git clone, gh, curl or web search whenever the user names a repository (owner/name), a dependency, an SDK or another team's service. Use for "how does X work in owner/repo", "what does this library do when", "which of our services defines Y", or when a stack trace leads into a dependency. Not for the repository already open.
 license: MIT
 ---
 

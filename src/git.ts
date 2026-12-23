@@ -29,6 +29,20 @@ export async function git(dir: string, args: string[], timeoutMs = 60_000): Prom
   return (await run("git", [...SAFE, ...GH_LOGIN, "-C", dir, ...args], { env, timeoutMs })).trim();
 }
 
+/**
+ * True when the remote still has `commit` at `ref`, asked without downloading anything.
+ * A shallow fetch sends the whole tree again even when nothing changed.
+ */
+export async function isCurrent(dir: string, url: string, ref: string | undefined, commit: string): Promise<boolean> {
+  if (ref === commit) return true;
+  const names = ref ? [ref, ref.startsWith("v") ? ref.slice(1) : `v${ref}`] : [];
+  const wanted = ref ? names.flatMap((n) => [`refs/tags/${n}^{}`, `refs/tags/${n}`, `refs/heads/${n}`]) : ["HEAD"];
+  const lines = (await git(dir, ["ls-remote", "--", url, ...wanted])).split("\n").map((l) => l.split("\t"));
+  // Same order as git fetch: the exact name before the other spelling, a tag before a branch.
+  const found = wanted.map((name) => lines.find((l) => l[1] === name)?.[0]).find(Boolean);
+  return found === commit;
+}
+
 /** Fetches one commit, without history, and returns its hash. */
 export async function fetchCommit(dir: string, url: string, ref: string | undefined): Promise<string> {
   const fetch = (name: string) =>
