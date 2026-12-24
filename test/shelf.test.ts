@@ -87,6 +87,25 @@ describe("shelf", { concurrency: 3 }, () => {
     }
   });
 
+  test("accepts a commit hash as people paste it, and pins it", async () => {
+    const { repo, dir } = await remote("short", { "a.js": JS("firstName") });
+    const wanted = git(dir, "rev-parse", "HEAD");
+    git(dir, "checkout", "--quiet", "-b", "other");
+    await commit(dir, { "b.js": JS("laterName") });
+    const s = shelf({ freshMs: 0 });
+    const at = (ref: string): RepoRef => ({ ...repo, ref, dir: [...repo.dir.slice(0, 2), `short@${ref}`] });
+    for (const ref of [wanted.slice(0, 7), wanted.slice(0, 12).toUpperCase()]) {
+      const first = await s.prepare(at(ref));
+      assert.equal(first.commit, wanted, ref);
+      assert.deepEqual(await readdir(join(first.dir, "src", ".git")).then((l) => l.filter((n) => n.startsWith("commits-"))), []);
+      await rm(join(first.dir, "src", ".git", "FETCH_HEAD"));
+      assert.equal((await s.prepare(at(ref))).commit, wanted);
+      assert.ok(!existsSync(join(first.dir, "src", ".git", "FETCH_HEAD")), "a commit cannot move: nothing to fetch");
+    }
+    const absent = wanted.startsWith("0000000") ? "1111111" : "0000000";
+    await assert.rejects(s.prepare(at(absent)), /has no branch, tag or commit "\d{7}"/);
+  });
+
   test("repairs an update that was interrupted after the checkout", async () => {
     const { repo, dir } = await remote("crash", { "a.js": JS("first") });
     const s = shelf({ freshMs: 0 });

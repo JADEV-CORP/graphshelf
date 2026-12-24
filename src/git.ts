@@ -1,3 +1,5 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { join } from "node:path";
 import { UserError } from "./repo.ts";
 import { run, RunError } from "./run.ts";
 
@@ -34,7 +36,7 @@ export async function git(dir: string, args: string[], timeoutMs = 60_000): Prom
  * A shallow fetch sends the whole tree again even when nothing changed.
  */
 export async function isCurrent(dir: string, url: string, ref: string | undefined, commit: string): Promise<boolean> {
-  if (ref === commit) return true;
+  if (ref && isHash(ref) && commit.startsWith(ref.toLowerCase())) return true;
   const names = ref ? [ref, ref.startsWith("v") ? ref.slice(1) : `v${ref}`] : [];
   const wanted = ref ? names.flatMap((n) => [`refs/tags/${n}^{}`, `refs/tags/${n}`, `refs/heads/${n}`]) : ["HEAD"];
   const lines = (await git(dir, ["ls-remote", "--", url, ...wanted])).split("\n").map((l) => l.split("\t"));
@@ -53,12 +55,35 @@ export async function fetchCommit(dir: string, url: string, ref: string | undefi
     // Lockfiles say 4.21.0 where the tag is v4.21.0, or the reverse.
     const version = /^(v?)(\d+\..*)$/.exec(ref ?? "");
     const other = version && isUnknownRef(e) ? (version[1] ? version[2]! : `v${version[2]}`) : undefined;
-    if (!other) throw new UserError(explain(e, url, ref));
-    await fetch(other).catch(() => {
+    const found = other ?? (ref && isHash(ref) && ref.length < 40 && isUnknownRef(e) ? await fullHash(dir, url, ref) : undefined);
+    if (!found) throw new UserError(explain(e, url, ref));
+    await fetch(found).catch(() => {
       throw new UserError(explain(e, url, ref));
     });
   }
   return git(dir, ["rev-parse", "FETCH_HEAD^{commit}"]);
+}
+
+/** 7 characters is what git and the hosts show. A tag such as 20261224 also looks like one, so names are tried first. */
+const isHash = (ref: string) => /^[0-9a-f]{7,40}$/i.test(ref);
+
+/**
+ * A remote only accepts full hashes. This lists the commits of its branches and tags, without
+ * their files, to complete a short one. Undefined when no commit, or more than one, matches.
+ */
+async function fullHash(dir: string, url: string, short: string): Promise<string | undefined> {
+  // In a repository of its own: these commits would otherwise stay in the one on the shelf.
+  const list = await mkdtemp(join(dir, ".git", "commits-"));
+  try {
+    await git(list, ["init", "--quiet", "--bare"]);
+    const refs = ["+refs/heads/*:refs/list/heads/*", "+refs/tags/*:refs/list/tags/*"];
+    await git(list, ["fetch", "--quiet", "--filter=tree:0", "--no-tags", "--", url, ...refs], 5 * 60_000).catch((e) => {
+      throw new UserError(explain(e, url, short));
+    });
+    return await git(list, ["rev-parse", "--verify", "--quiet", `${short}^{commit}`]).catch(() => undefined);
+  } finally {
+    await rm(list, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
 }
 
 const isUnknownRef = (e: unknown) =>
