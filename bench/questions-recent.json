@@ -1,0 +1,479 @@
+[
+  {
+    "id": "wr-swap",
+    "repo": "HuhDept/WinRust",
+    "ref": "a290e41254e746b7b9a140d94412a512169930a4",
+    "dir": "WinRust",
+    "ask": "In HuhDept/WinRust at commit a290e41254e746b7b9a140d94412a512169930a4: When an update has to replace the same program in several places and one replacement fails halfway, what state is the machine left in, and is the failed file tried again later?",
+    "facts": [
+      {
+        "what": "swap_all",
+        "match": [
+          "\\bswap_all\\b"
+        ],
+        "file": "src/update/swap.rs",
+        "lines": [
+          21,
+          51
+        ]
+      },
+      {
+        "what": "aside",
+        "match": [
+          "\\baside\\b"
+        ],
+        "file": "src/update/swap.rs",
+        "lines": [
+          11,
+          19
+        ]
+      },
+      {
+        "what": "apply_targets",
+        "match": [
+          "\\bapply_targets\\b"
+        ],
+        "file": "src/update/engine.rs",
+        "lines": [
+          75,
+          84
+        ]
+      },
+      {
+        "what": "check_release",
+        "match": [
+          "\\bcheck_release\\b"
+        ],
+        "file": "src/update/engine.rs",
+        "lines": [
+          115,
+          174
+        ]
+      }
+    ]
+  },
+  {
+    "id": "wr-genuine",
+    "repo": "HuhDept/WinRust",
+    "ref": "a290e41254e746b7b9a140d94412a512169930a4",
+    "dir": "WinRust",
+    "ask": "In HuhDept/WinRust at commit a290e41254e746b7b9a140d94412a512169930a4: How does it make sure that a downloaded update really comes from the author, and that an attacker cannot serve an old genuine release again?",
+    "facts": [
+      {
+        "what": "verify",
+        "match": [
+          "\\bverify\\b"
+        ],
+        "file": "src/update/manifest.rs",
+        "lines": [
+          66,
+          72
+        ]
+      },
+      {
+        "what": "version_action",
+        "match": [
+          "\\bversion_action\\b"
+        ],
+        "file": "src/update/manifest.rs",
+        "lines": [
+          46,
+          54
+        ]
+      },
+      {
+        "what": "fetch_manifest",
+        "match": [
+          "\\bfetch_manifest\\b"
+        ],
+        "file": "src/update/engine.rs",
+        "lines": [
+          86,
+          93
+        ]
+      },
+      {
+        "what": "check_release",
+        "match": [
+          "\\bcheck_release\\b"
+        ],
+        "file": "src/update/engine.rs",
+        "lines": [
+          115,
+          174
+        ]
+      }
+    ]
+  },
+  {
+    "id": "wr-uninstall",
+    "repo": "HuhDept/WinRust",
+    "ref": "a290e41254e746b7b9a140d94412a512169930a4",
+    "dir": "WinRust",
+    "ask": "In HuhDept/WinRust at commit a290e41254e746b7b9a140d94412a512169930a4: Uninstalling is supposed to put the changed Windows settings back. How does it know what they were before, and what happens if one of them cannot be put back?",
+    "facts": [
+      {
+        "what": "record",
+        "match": [
+          "\\brecord\\b"
+        ],
+        "file": "src/install/journal.rs",
+        "lines": [
+          57,
+          64
+        ]
+      },
+      {
+        "what": "set_reg",
+        "match": [
+          "\\bset_reg\\b"
+        ],
+        "file": "src/install/journal.rs",
+        "lines": [
+          66,
+          69
+        ]
+      },
+      {
+        "what": "undo",
+        "match": [
+          "\\bundo\\b"
+        ],
+        "file": "src/install/journal.rs",
+        "lines": [
+          79,
+          87
+        ]
+      },
+      {
+        "what": "restore",
+        "match": [
+          "\\brestore\\b"
+        ],
+        "file": "src/install/journal.rs",
+        "lines": [
+          90,
+          103
+        ]
+      }
+    ]
+  },
+  {
+    "id": "fh-crash",
+    "repo": "microsoft/FreeHand",
+    "ref": "c7352958f512fe7b792576c13c24e6e7e1fc2909",
+    "dir": "FreeHand",
+    "ask": "In microsoft/FreeHand at commit c7352958f512fe7b792576c13c24e6e7e1fc2909: If the program dies while the agent is running a command, what happens to that unfinished command when the conversation is reopened?",
+    "facts": [
+      {
+        "what": "repair_tool_pairs",
+        "match": [
+          "\\brepair_tool_pairs\\b"
+        ],
+        "file": "src/freehand/runtime/agent.py",
+        "lines": [
+          1001,
+          1010
+        ]
+      },
+      {
+        "what": "load_state",
+        "match": [
+          "\\bload_state\\b"
+        ],
+        "file": "src/freehand/runtime/agent.py",
+        "lines": [
+          1137,
+          1161
+        ]
+      },
+      {
+        "what": "_recover_turn",
+        "match": [
+          "\\b_recover_turn\\b"
+        ],
+        "file": "src/freehand/runtime/agent.py",
+        "lines": [
+          1118,
+          1135
+        ]
+      },
+      {
+        "what": "pair_calls",
+        "match": [
+          "\\bpair_calls\\b"
+        ],
+        "file": "src/freehand/runtime/providers.py",
+        "lines": [
+          244,
+          260
+        ]
+      }
+    ]
+  },
+  {
+    "id": "fh-undo",
+    "repo": "microsoft/FreeHand",
+    "ref": "c7352958f512fe7b792576c13c24e6e7e1fc2909",
+    "dir": "FreeHand",
+    "ask": "In microsoft/FreeHand at commit c7352958f512fe7b792576c13c24e6e7e1fc2909: I ask to take back the last thing the agent did to my files, but I have edited one of the same files myself since then. Do I lose my own edits?",
+    "facts": [
+      {
+        "what": "undo",
+        "match": [
+          "\\bundo\\b"
+        ],
+        "file": "src/freehand/snapshots.py",
+        "lines": [
+          502,
+          516
+        ]
+      },
+      {
+        "what": "plan",
+        "match": [
+          "\\bplan\\b"
+        ],
+        "file": "src/freehand/snapshots.py",
+        "lines": [
+          364,
+          418
+        ]
+      },
+      {
+        "what": "_merge",
+        "match": [
+          "\\b_merge\\b"
+        ],
+        "file": "src/freehand/snapshots.py",
+        "lines": [
+          445,
+          459
+        ]
+      },
+      {
+        "what": "_apply",
+        "match": [
+          "\\b_apply\\b"
+        ],
+        "file": "src/freehand/snapshots.py",
+        "lines": [
+          560,
+          584
+        ]
+      }
+    ]
+  },
+  {
+    "id": "fh-link",
+    "repo": "microsoft/FreeHand",
+    "ref": "c7352958f512fe7b792576c13c24e6e7e1fc2909",
+    "dir": "FreeHand",
+    "ask": "In microsoft/FreeHand at commit c7352958f512fe7b792576c13c24e6e7e1fc2909: When it puts old file contents back, could a symbolic link inside the project make it overwrite something outside the project?",
+    "facts": [
+      {
+        "what": "check_within",
+        "match": [
+          "\\bcheck_within\\b"
+        ],
+        "file": "src/freehand/safepath.py",
+        "lines": [
+          19,
+          45
+        ]
+      },
+      {
+        "what": "make_parents",
+        "match": [
+          "\\bmake_parents\\b"
+        ],
+        "file": "src/freehand/safepath.py",
+        "lines": [
+          48,
+          60
+        ]
+      },
+      {
+        "what": "write_bytes",
+        "match": [
+          "\\bwrite_bytes\\b"
+        ],
+        "file": "src/freehand/safepath.py",
+        "lines": [
+          63,
+          76
+        ]
+      },
+      {
+        "what": "_check_restore",
+        "match": [
+          "\\b_check_restore\\b"
+        ],
+        "file": "src/freehand/snapshots.py",
+        "lines": [
+          597,
+          638
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rg-stuck",
+    "repo": "Nwflower/Reims-Go",
+    "ref": "c2d8e3899be3cdebf4249dd5642fcdf4218301e2",
+    "dir": "Reims-Go",
+    "ask": "In Nwflower/Reims-Go at commit c2d8e3899be3cdebf4249dd5642fcdf4218301e2: A plugin crashes while it is pressing Shift inside the virtual machine. Does the key stay stuck down for the user?",
+    "facts": [
+      {
+        "what": "releaseHeldForVM",
+        "match": [
+          "\\breleaseHeldForVM\\b"
+        ],
+        "file": "internal/app/computer_use_held.go",
+        "lines": [
+          275,
+          309
+        ]
+      },
+      {
+        "what": "releaseHeldForPlugin",
+        "match": [
+          "\\breleaseHeldForPlugin\\b"
+        ],
+        "file": "internal/app/computer_use_held.go",
+        "lines": [
+          312,
+          316
+        ]
+      },
+      {
+        "what": "touchHeldLocked",
+        "match": [
+          "\\btouchHeldLocked\\b"
+        ],
+        "file": "internal/app/computer_use_held.go",
+        "lines": [
+          92,
+          100
+        ]
+      },
+      {
+        "what": "armHeldTimerLocked",
+        "match": [
+          "\\barmHeldTimerLocked\\b"
+        ],
+        "file": "internal/app/computer_use_held.go",
+        "lines": [
+          104,
+          111
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rg-power",
+    "repo": "Nwflower/Reims-Go",
+    "ref": "c2d8e3899be3cdebf4249dd5642fcdf4218301e2",
+    "dir": "Reims-Go",
+    "ask": "In Nwflower/Reims-Go at commit c2d8e3899be3cdebf4249dd5642fcdf4218301e2: The computer loses power while an engine version is being swapped for a newly downloaded one. What does the application do about it at the next start?",
+    "facts": [
+      {
+        "what": "RecoverReplacements",
+        "match": [
+          "\\bRecoverReplacements\\b"
+        ],
+        "file": "internal/runtime/recovery.go",
+        "lines": [
+          24,
+          35
+        ]
+      },
+      {
+        "what": "RecoverReplacementsLocked",
+        "match": [
+          "\\bRecoverReplacementsLocked\\b"
+        ],
+        "file": "internal/runtime/recovery.go",
+        "lines": [
+          39,
+          76
+        ]
+      },
+      {
+        "what": "recoverReplacementsInDir",
+        "match": [
+          "\\brecoverReplacementsInDir\\b"
+        ],
+        "file": "internal/runtime/recovery.go",
+        "lines": [
+          234,
+          292
+        ]
+      },
+      {
+        "what": "isValidActivatedRuntimeDir",
+        "match": [
+          "\\bisValidActivatedRuntimeDir\\b"
+        ],
+        "file": "internal/runtime/recovery.go",
+        "lines": [
+          214,
+          232
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rg-typing",
+    "repo": "Nwflower/Reims-Go",
+    "ref": "c2d8e3899be3cdebf4249dd5642fcdf4218301e2",
+    "dir": "Reims-Go",
+    "ask": "In Nwflower/Reims-Go at commit c2d8e3899be3cdebf4249dd5642fcdf4218301e2: Someone types Chinese words or emoji through a remote desktop session into the virtual machine. How do the separate key events become whole words again?",
+    "facts": [
+      {
+        "what": "Push",
+        "match": [
+          "\\bPush\\b"
+        ],
+        "file": "internal/host/ime_coalesce.go",
+        "lines": [
+          58,
+          66
+        ]
+      },
+      {
+        "what": "run",
+        "match": [
+          "\\brun\\b"
+        ],
+        "file": "internal/host/ime_coalesce.go",
+        "lines": [
+          79,
+          152
+        ]
+      },
+      {
+        "what": "consume",
+        "match": [
+          "\\bconsume\\b"
+        ],
+        "file": "internal/host/ime_coalesce.go",
+        "lines": [
+          154,
+          197
+        ]
+      },
+      {
+        "what": "NewIMECoalescer",
+        "match": [
+          "\\bNewIMECoalescer\\b"
+        ],
+        "file": "internal/host/ime_coalesce.go",
+        "lines": [
+          41,
+          54
+        ]
+      }
+    ]
+  }
+]

@@ -118,13 +118,20 @@ Measured once on an Apple silicon laptop. Fetch time depends on your connection.
 
 ## Does it help? What we measured
 
-**Keeping the code on disk helps. The code graph did not.** In our benchmark, Claude Code was as fast and as accurate with a plain copy of the repository and grep, and each answer cost about 25% less:
+**Most of the gain comes from having the code on disk. The code graph adds little.** We gave Claude Code the same questions with graphshelf, already indexed, and with a plain copy of the repository and grep:
 
-| 24 runs each | graphshelf, already indexed | Plain copy on disk, grep |
+| | graphshelf | Plain copy, grep |
 |---|---:|---:|
+| **Five well-known repositories** | 24 runs | 24 runs |
 | Median time | 19 s | 20 s |
 | Mean cost per answer | $0.18 | $0.13 |
 | Key facts found | 99% | 98% |
+| **Three repositories created in November 2026** | 36 runs | 18 runs |
+| Median time | 33 s | 40 s |
+| Mean cost per answer | $0.34 | $0.31 |
+| Key facts found | 83% | 89% |
+
+On code the model is unlikely to know, the graph saved about 7 seconds per question and found slightly fewer facts. With exactly the right functions already in the prompt, the same agent needed 10 s and $0.05 and found every fact, so there is still a lot to gain from better search. We have not found that search yet.
 
 If you only need the source of a dependency on disk, use a shallow `git clone` or [opensrc](https://github.com/vercel-labs/opensrc).
 
@@ -148,7 +155,7 @@ We asked eight questions about five repositories at pinned versions, three runs 
 
 What this means in practice:
 
-- **The time saved is the download**, on repositories you come back to. A copy you keep yourself saves the same. To index ahead of time, run `graphshelf add owner/name` ahead of time for the large ones.
+- **The time saved is the download**, on repositories you come back to. A copy you keep yourself saves the same. For the large ones, `graphshelf add owner/name` fetches and indexes ahead of time.
 - **For one quick question on a large repository**, a plain `git clone` is faster.
 - **In Codex we saw no difference**: 30 s with, 31 s without, on four of the questions, 12 runs each. In the Copilot CLI, four runs each are too few to say.
 
@@ -201,7 +208,7 @@ The shelf holds readable copies of the repositories you asked about, private one
 
 **Do I need to clone the repository first?** No. graphshelf fetches the one commit it needs and keeps it on the shelf.
 
-**Can I ask about an older version?** Yes. Pass a tag, branch or commit as `ref`. Each version gets its own place on the shelf.
+**Can I ask about an older version?** Yes. Pass a tag, branch or commit as `ref`. Short commit hashes work from version 0.1.1. Each version gets its own place on the shelf.
 
 **Which languages does it read?** Those [CodeGraph](https://github.com/colbymchenry/codegraph) reads. We have used it on JavaScript, TypeScript, Python, Go, Rust and C#.
 

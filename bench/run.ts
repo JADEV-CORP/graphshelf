@@ -1,6 +1,7 @@
 // Asks a coding agent the same questions with and without graphshelf.
-// node bench/run.ts --out results.jsonl [--agent claude|codex|copilot] [--model m] [--runs 3] [--only id,id] [--arms warm,cold,none] [--jobs 3]
+// node bench/run.ts --out results.jsonl [--agent claude|codex|copilot] [--model m] [--runs 3] [--only id,id] [--arms warm,cold,none] [--jobs 3] [--questions questions-recent.json]
 // The disk arm is the control for the graph itself: a plain checkout already on disk ($BENCH_PLAIN/<dir>), read with grep.
+// The source arm is the ceiling: the functions that hold the facts are in the prompt, and no tool is needed.
 // The warm arm expects its shelf in $BENCH_SHELF, filled with `graphshelf add <repo> --ref <ref>`.
 import { spawn } from "node:child_process";
 import { appendFile, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -17,6 +18,7 @@ const { values: opt } = parseArgs({
     only: { type: "string" },
     arms: { type: "string", default: "warm,cold,none" },
     jobs: { type: "string", default: "3" },
+    questions: { type: "string", default: "questions.json" },
   },
 });
 if (!opt.out) throw new Error("--out is required");
@@ -27,14 +29,23 @@ const STYLE = " Give file:line for each function you name. Be concise.";
 // Codex and Copilot reach for the shell unless the project says otherwise, so their graphshelf arms get the line the README recommends.
 const INSTRUCTION = "For code in a repository that is not open here, use the graphshelf tools before git clone, gh or web search.\n";
 
-type Arm = "warm" | "cold" | "none" | "disk";
-type Question = { id: string; ask: string; repo: string; ref: string; dir: string };
+type Arm = "warm" | "cold" | "none" | "disk" | "source";
+type Question = { id: string; ask: string; repo: string; ref: string; dir: string; facts: { file: string; lines: [number, number] }[] };
 
 // Both sides get the same reading tools. Only the plugin differs.
 const TOOLS = [
   ..."gh git grep rg find ls cat head tail sed awk wc sort uniq cut tr xargs curl tar unzip mkdir cd pwd echo printf test jq tree nl diff basename dirname rm".split(" ").map((c) => `Bash(${c}:*)`),
   "Read", "Grep", "Glob", "WebFetch", "WebSearch",
 ];
+
+/** The functions that hold the facts, as a perfect search would return them. */
+async function source(q: Question): Promise<string> {
+  const parts = await Promise.all(q.facts.map(async ({ file, lines: [a, b] }) => {
+    const text = (await readFile(join(process.env.BENCH_PLAIN!, q.dir, file), "utf8")).split("\n").slice(a - 1, b);
+    return `${file} lines ${a}-${b}:\n${text.map((t, i) => `${a + i}\t${t}`).join("\n")}`;
+  }));
+  return ` Answer only from the source below, without any tool.\n\n${parts.join("\n\n")}`;
+}
 
 function command(arm: Arm, prompt: string): [string, string[]] {
   const on = arm === "warm" || arm === "cold";
@@ -86,7 +97,7 @@ function read(stdout: string) {
   return { answer, tools, ...extra };
 }
 
-const questions = (JSON.parse(await readFile(join(import.meta.dirname, "questions.json"), "utf8")) as Question[]).filter((q) => !opt.only || opt.only.split(",").includes(q.id));
+const questions = (JSON.parse(await readFile(join(import.meta.dirname, opt.questions), "utf8")) as Question[]).filter((q) => !opt.only || opt.only.split(",").includes(q.id));
 const queue: { q: Question; arm: Arm; run: number }[] = [];
 // Arms are interleaved so that a slow minute on the network hits all of them.
 for (let run = 1; run <= Number(opt.runs); run++) for (const q of questions) for (const arm of opt.arms.split(",") as Arm[]) queue.push({ q, arm, run });
@@ -96,9 +107,9 @@ await Promise.all(Array.from({ length: Number(opt.jobs) }, async () => {
     const { q, arm, run } = job;
     const dir = await mkdtemp(join(tmpdir(), "bench-"));
     const shelf = arm === "warm" ? process.env.BENCH_SHELF! : join(dir, ".shelf");
-    const [cmd, args] = command(arm, q.ask + STYLE);
-    if (arm === "disk") await writeFile(join(dir, "CLAUDE.md"), `The source of ${q.repo} at ${q.ref} is checked out at ${process.env.BENCH_PLAIN}/${q.dir}. Read it there.\n`);
-    else if (arm !== "none" && opt.agent !== "claude") await writeFile(join(dir, "AGENTS.md"), INSTRUCTION);
+    const [cmd, args] = command(arm, q.ask + STYLE + (arm === "source" ? await source(q) : ""));
+    if (arm === "disk") await writeFile(join(dir, "CLAUDE.md"), `The source of ${q.repo} at ${q.ref} is checked out at ${process.env.BENCH_PLAIN}/${q.dir}. That is the right commit, no need to check it. Read it there, with absolute paths and without cd or shell variables: other forms are refused.\n`);
+    else if ((arm === "warm" || arm === "cold") && opt.agent !== "claude") await writeFile(join(dir, "AGENTS.md"), INSTRUCTION);
     const start = performance.now();
     const r = await exec(cmd, args, dir, { ...process.env, GRAPHSHELF_HOME: shelf, ENABLE_CLAUDEAI_MCP_SERVERS: "false" });
     const seconds = Math.round((performance.now() - start) / 100) / 10;

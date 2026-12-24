@@ -6,7 +6,7 @@ import { join } from "node:path";
 type Fact = { what: string; match: string[]; file: string; lines: [number, number] };
 type Row = { agent: string; id: string; arm: string; run: number; seconds: number; answer: string; tools: string[]; costUsd?: number; inputTokens?: number; denied?: number };
 
-const facts = new Map((JSON.parse(readFileSync(join(import.meta.dirname, "questions.json"), "utf8")) as { id: string; facts: Fact[] }[]).map((q) => [q.id, q.facts]));
+const facts = new Map((["questions.json", "questions-recent.json"].flatMap((f) => JSON.parse(readFileSync(join(import.meta.dirname, f), "utf8")) as { id: string; facts: Fact[] }[])).map((q) => [q.id, q.facts]));
 const rows = process.argv.slice(2).flatMap((f) => readFileSync(f, "utf8").trim().split("\n").map((l) => JSON.parse(l) as Row));
 
 /** A fact counts when the answer names it. */
@@ -27,7 +27,7 @@ const cell = (rs: Row[]) => {
 };
 const HEAD = "runs | median time | mean cost | mean input tokens | tool calls | facts named | lines right | used graphshelf | refused calls";
 const line = "|---".repeat(2 + HEAD.split("|").length) + "|";
-const arms = ["warm", "disk", "cold", "none"];
+const arms = ["warm", "disk", "cold", "none", "source"];
 console.log(`| agent | arm | ${HEAD} |\n${line}`);
 for (const agent of new Set(rows.map((r) => r.agent))) for (const arm of arms) {
   const rs = rows.filter((r) => r.agent === agent && r.arm === arm);
